@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>J T Telecom - Display Price Finder</title>
+<style>
+/* Visual / theme styles (glass + gradient) */
+body {
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #1e3c72, #2a5298);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+h1 {
+  color: white;
+  text-shadow: 0 0 10px rgba(255,255,255,0.3);
+  font-size: 28px;
+  margin-bottom: 15px;
+}
+.container {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  padding: 30px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  width: 380px;
+  color: #fff;
+  text-align: center;
+  animation: fadeIn 1s ease;
+}
+select, input, button {
+  padding: 10px;
+  margin: 6px 0;
+  width: 85%;
+  font-size: 16px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+}
+select, input {
+  background: rgba(255,255,255,0.9);
+  color: #333;
+}
+button {
+  background: #1b3c74;
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+  font-weight: 500;
+}
+button:hover {
+  background: #2d5aa3;
+  transform: translateY(-2px);
+}
+#message {
+  margin-top: 15px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 5px rgba(255,255,255,0.4);
+}
+hr { border: none; height: 1px; background: rgba(255,255,255,0.3); margin: 25px 0; }
+#toggleSpeaker { background: #f5b400; color: #333; font-weight: bold; }
+#toggleSpeaker:hover { background: #ffcc33; }
+#cancelBtn { background: #c62828; }
+#cancelBtn:hover { background: #ef5350; }
+
+/* Admin Login Modal */
+#loginModal {
+  display: none;
+  position: fixed;
+  z-index: 100;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.3s ease;
+}
+.login-box {
+  background: rgba(255,255,255,0.1);
+  border-radius: 15px;
+  padding: 30px;
+  width: 320px;
+  text-align: center;
+  color: #fff;
+  box-shadow: 0 0 25px rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px);
+  animation: slideUp 0.4s ease;
+}
+.login-box h3 { margin-bottom: 15px; }
+#adminPassword {
+  width: 90%;
+  background: rgba(255,255,255,0.9);
+  border-radius: 5px;
+  border: none;
+  padding: 10px;
+  font-size: 15px;
+}
+#loginModal button {
+  width: 92%;
+  margin-top: 12px;
+  background: #1e88e5;
+  border: none;
+  color: #fff;
+  border-radius: 5px;
+  padding: 10px;
+  transition: 0.3s;
+}
+#loginModal button:hover { background: #42a5f5; }
+
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* Admin Panel */
+#adminPanel {
+  display: none;
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+/* Listening Animation */
+#cancelBtn.listening { animation: pulse 1.2s infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6); }
+  70% { box-shadow: 0 0 0 15px rgba(76, 175, 80, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+}
+</style>
+</head>
+
+<body>
+<h1>🔊 J T Telecom Display Price Finder</h1>
+
+<div class="container">
+
+  <!-- Brand and Model -->
+  <select id="brandSelect" onchange="loadModels()">
+    <option value="">-- Select Company --</option>
+    <option>Samsung</option><option>iPhone</option>
+    <option>Redmi</option><option>Vivo</option>
+    <option>Realme</option><option>Oppo</option>
+    <option>OnePlus</option><option>Nothing</option>
+    <option>POCO</option><option>Nokia</option>
+    <option>Tecno</option><option>Infinix</option>
+    <option>Motorola</option><option>Lava</option>
+  </select><br>
+
+  <select id="modelSelect">
+    <option value="">-- Select Model --</option>
+  </select><br>
+
+  <button onclick="searchModel()">Search</button>
+  <button id="voiceBtn" onclick="startVoice()">🎤 Speak</button>
+  <button id="cancelBtn" onclick="stopVoice()" style="display:none;">❌ Cancel</button>
+  <button id="toggleSpeaker" onclick="toggleSpeaker()">🔈 Speaker: ON</button>
+
+  <div id="message"></div>
+
+  <hr>
+  <button onclick="openLogin()">🔐 Admin Login</button>
+
+  <div id="adminPanel">
+    <h3>👤 Admin Panel</h3>
+    <select id="adminBrand">
+      <option value="">-- Select Company --</option>
+      <option>Samsung</option><option>iPhone</option>
+      <option>Redmi</option><option>Vivo</option>
+      <option>Realme</option><option>Oppo</option>
+      <option>OnePlus</option><option>Nothing</option>
+      <option>POCO</option><option>Nokia</option>
+      <option>Tecno</option><option>Infinix</option>
+      <option>Motorola</option><option>Lava</option>
+    </select><br>
+    <input type="text" id="adminModel" placeholder="Model Name">
+    <input type="number" id="adminPrice" placeholder="Display Price">
+    <button onclick="addModel()">💾 Add / Update</button>
+    <button onclick="adminLogout()">🚪 Logout</button>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal">
+  <div class="login-box">
+    <h3>Admin Login</h3>
+    <input type="password" id="adminPassword" placeholder="Enter Admin Password">
+    <button onclick="adminLogin()">Login</button>
+    <button style="background:#c62828;" onclick="closeLogin()">Cancel</button>
+  </div>
+</div>
+
+<script>
+let recognition;
+let speakerOn = true;
+
+// Load Models
+function loadModels(){
+  const brand=document.getElementById('brandSelect').value;
+  const modelSelect=document.getElementById('modelSelect');
+  modelSelect.innerHTML='<option value="">-- Select Model --</option>';
+  if(!brand) return;
+  fetch('/get_models',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand})})
+  .then(r=>r.json()).then(d=>{
+    d.models.forEach(m=>{
+      const opt=document.createElement('option');
+      opt.value=m; opt.textContent=m;
+      modelSelect.appendChild(opt);
+    });
+  });
+}
+
+// --- Voice start/stop with robust matching ---
+function startVoice() {
+  if (!('webkitSpeechRecognition' in window)) {
+    alert("Your browser doesn't support voice recognition.");
+    return;
+  }
+
+  const brand = document.getElementById('brandSelect').value;
+  if (!brand) {
+    alert("Please select a company first!");
+    return;
+  }
+
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+  }
+
+  recognition = new webkitSpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  const voiceBtn = document.getElementById("voiceBtn");
+  const cancelBtn = document.getElementById("cancelBtn");
+
+  voiceBtn.style.display = "none";
+  cancelBtn.style.display = "inline-block";
+  cancelBtn.textContent = "🎙 Listening... Tap to Cancel";
+  cancelBtn.style.background = "#4caf50";
+  cancelBtn.classList.add("listening");
+
+  recognition.start();
+
+  recognition.onresult = async function(event) {
+    let speech = event.results[0][0].transcript.trim().toLowerCase();
+    speech = speech.replace(/[.,!?]/g, "").replace(/\b(display|price|cost|how much)\b/g, "").trim();
+
+    stopVoice();
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    const modelSelect = document.getElementById('modelSelect');
+    let bestMatchIndex = -1;
+    let bestScore = 0;
+
+    for (let i = 0; i < modelSelect.options.length; i++) {
+      const modelName = modelSelect.options[i].text.toLowerCase();
+      const words = modelName.split(/\s+/);
+      let score = 0;
+      for (const word of words) {
+        if (speech.includes(word)) score++;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatchIndex = i;
+      }
+    }
+
+    if (bestMatchIndex >= 0 && bestScore > 0) {
+      modelSelect.selectedIndex = bestMatchIndex;
+      searchModel();
+    } else {
+      alert(`Could not find a model matching: "${speech}"`);
+    }
+  };
+
+  recognition.onerror = function(event) {
+    console.error("Speech recognition error:", event.error);
+    alert("Voice input error. Please try again.");
+    stopVoice();
+  };
+
+  recognition.onend = function() {
+    stopVoice();
+  };
+}
+
+function stopVoice(){
+  if(recognition){
+    recognition.stop();
+    recognition = null;
+  }
+  const voiceBtn=document.getElementById("voiceBtn");
+  const cancelBtn=document.getElementById("cancelBtn");
+  voiceBtn.style.display="inline-block";
+  cancelBtn.style.display="none";
+  cancelBtn.textContent="❌ Cancel";
+  cancelBtn.style.background="#c62828";
+  cancelBtn.classList.remove("listening");
+}
+
+// Search
+function searchModel(){
+  const model=document.getElementById('modelSelect').value;
+  if(!model) return alert("Please select model!");
+  fetch('/get_price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})})
+  .then(r=>r.json()).then(d=>{
+    let msg="";
+    if(d.price){
+      msg=`The display price for ${d.model} is ₹${d.price}.`;
+      document.getElementById('message').innerText=msg;
+      speak(`The display price for ${d.model} is ${d.spoken_price} rupees.`);
+    }else{
+      msg="Model not found."; document.getElementById('message').innerText=msg; speak(msg);
+    }
+  });
+}
+
+// Add / update (admin only)
+function addModel(){
+  const brand=document.getElementById('adminBrand').value;
+  const model=document.getElementById('adminModel').value.trim();
+  const price=document.getElementById('adminPrice').value.trim();
+  if(!brand||!model||!price) return alert("Fill all fields!");
+  fetch('/add_model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand,model,price})})
+  .then(r=>r.json()).then(d=>alert(d.message||d.error));
+}
+
+// Admin login/logout
+function openLogin(){ document.getElementById('loginModal').style.display='flex'; }
+function closeLogin(){ document.getElementById('loginModal').style.display='none'; }
+function adminLogin(){
+  const password=document.getElementById('adminPassword').value.trim();
+  fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})})
+  .then(r=>r.json()).then(data=>{
+    if(data.message){
+      alert("Admin logged in!");
+      document.getElementById('loginModal').style.display='none';
+      document.getElementById('adminPanel').style.display='block';
+    } else alert(data.error);
+  });
+}
+function adminLogout(){
+  fetch('/logout',{method:'POST'}).then(()=>{alert("Logged out");location.reload();});
+}
+window.onload=()=>{fetch('/is_admin').then(r=>r.json()).then(d=>{
+  if(d.is_admin){document.getElementById('adminPanel').style.display='block';}
+});}
+
+// Speaker toggle
+function toggleSpeaker(){
+  speakerOn=!speakerOn;
+  const btn=document.getElementById('toggleSpeaker');
+  btn.textContent=speakerOn?"🔈 Speaker: ON":"🔇 Speaker: OFF";
+  btn.style.background=speakerOn?"#f5b400":"gray";
+}
+
+// Speak
+function speak(text){
+  if(!speakerOn) return;
+  const s=window.speechSynthesis;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-IN"; s.speak(u);
+}
+</script>
+</body>
+</html>
